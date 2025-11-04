@@ -5,15 +5,18 @@
 
 > JSON 데이터를 LLM-friendly 마크다운으로 변환하는 템플릿 기반 생성기
 
-**TextBy**는 구조화된 JSON 데이터를 LLM이 이해하기 쉬운 마크다운 형식으로 변환하는 강력한 라이브러리입니다. [llmstxt.org](https://llmstxt.org/) 표준을 따르며, Next.js, React, Vue, NestJS 등 모든 JavaScript/TypeScript 환경에서 사용할 수 있습니다.
+**TextBy**는 구조화된 JSON 데이터를 LLM이 이해하기 쉬운 마크다운 형식으로 변환하는 라이브러리입니다. [llmstxt.org](https://llmstxt.org/) 표준을 따르며, Next.js, React, Vue, NestJS 등 모든 JavaScript/TypeScript 환경에서 사용할 수 있습니다.
 
-## ✨ 특징
+LiquidJS 템플릿 엔진을 기반으로 하여 강력한 템플릿 문법을 제공합니다.
 
-- 📝 **다양한 템플릿 형식**: `.md`, `.mdx`, `.liquid` 파일 지원
+## ✨ 핵심 기능
+
+- 📝 **다양한 템플릿 형식**: `.md`, `.liquid` 파일 지원
 - 🔧 **간단한 API**: 직관적이고 사용하기 쉬운 인터페이스
-- 🚀 **TypeScript 지원**: 완전한 타입 안전성
-- 📦 **프레임워크 독립적**: Node.js, Next.js, Express 등 어디서나 사용 가능
-- 🎨 **강력한 템플릿 문법**: 변수, 반복문, 조건문, 필터 지원
+- 🚀 **TypeScript 완벽 지원**: 완전한 타입 안전성
+- 📦 **범용적**: 브라우저(SPA), Node.js, Next.js, Express 등 모든 환경
+- 🎨 **LiquidJS 템플릿 문법**: 변수, 반복문, 조건문, 필터, 커스텀 필터/태그
+- 📂 **JSON 파일 자동 로드**: 파일 경로만 전달하면 자동으로 데이터 로드 (Node.js)
 
 ## 📦 설치
 
@@ -125,57 +128,98 @@ await textby.renderToFile({
 
 ## 📚 API 문서
 
-### `TextBy` 클래스
+### `TextBy` 생성자
 
-#### `render(options: RenderOptions): Promise<string>`
+#### `new TextBy(options?: TextByOptions)`
 
-템플릿과 데이터를 받아 마크다운 문자열을 생성합니다.
+TextBy 인스턴스를 생성합니다.
 
-**Parameters:**
+**Options:**
 
 ```typescript
-interface RenderOptions {
-  /** 템플릿 문자열 또는 파일 경로 */
-  template: string;
-  /** 템플릿에 주입할 데이터 (객체 또는 JSON 파일 경로) */
-  data: Record<string, any> | string;
-  /** 템플릿이 파일 경로인지 여부 (기본값: 자동 감지) */
-  isFilePath?: boolean;
+interface TextByOptions {
+  // LiquidJS 템플릿 조합 설정
+  root?: string | string[];      // 메인 템플릿 디렉토리 (Node.js)
+  partials?: string | string[];  // Partials 디렉토리 (Node.js)
+  layouts?: string | string[];   // Layouts 디렉토리 (Node.js)
+  templates?: Record<string, string>; // 인메모리 템플릿 (브라우저)
+  globals?: Record<string, any>; // 전역 변수
+  extname?: string;              // 파일 확장자 (기본값: '')
 }
 ```
 
 **예시:**
 
 ```typescript
-// 방법 1: 파일 템플릿 + JSON 파일 (서버사이드)
-const result1 = await textby.render({
-  template: './templates/portfolio.md',
-  data: './data/portfolio.json'  // JSON 파일 자동 로드
+// Node.js: 파일 기반
+const textby = new TextBy({
+  root: './templates',
+  partials: './templates/partials',
+  extname: '.liquid'
 });
 
-// 방법 2: 파일 템플릿 + 객체 데이터 (서버사이드)
-const result2 = await textby.render({
-  template: './templates/portfolio.md',
-  data: myData
-});
-
-// 방법 3: 인라인 템플릿 + 객체 데이터 (SPA)
-const result3 = await textby.render({
-  template: '# {{ name }}\n{{ description }}',
-  data: { name: 'John', description: 'Developer' }
+// 브라우저: 인메모리
+const textby = new TextBy({
+  templates: {
+    'header': '# {{ title }}',
+    'footer': '---'
+  }
 });
 ```
 
-#### `renderToFile(options: RenderToFileOptions): Promise<void>`
+---
 
-템플릿을 렌더링하고 파일로 저장합니다.
+### `render(options: RenderOptions): Promise<string>`
+
+템플릿과 데이터를 받아 문자열을 생성합니다.
+
+**Parameters:**
+
+```typescript
+interface RenderOptions {
+  template: string;                    // 템플릿 문자열 또는 파일 경로
+  data: Record<string, any> | string;  // 데이터 객체 또는 JSON 파일 경로
+  isFilePath?: boolean;                // 파일 경로 여부 (기본값: 자동 감지)
+}
+```
+
+**자동 감지 규칙:**
+- 브라우저: 항상 인라인 템플릿으로 처리 (`isFilePath: true`면 에러)
+- Node.js: `.md`, `.liquid` 확장자 또는 `./`, `../`, `/` 시작 시 파일로 인식
+
+**예시:**
+
+```typescript
+// 인라인 템플릿 (브라우저/Node.js 모두)
+const result = await textby.render({
+  template: '# {{ name }}',
+  data: { name: 'John' }
+});
+
+// 파일 템플릿 (Node.js만)
+const result = await textby.render({
+  template: './templates/portfolio.md',
+  data: { name: 'John' }
+});
+
+// JSON 파일 자동 로드 (Node.js만)
+const result = await textby.render({
+  template: './templates/portfolio.md',
+  data: './data/portfolio.json'
+});
+```
+
+---
+
+### `renderToFile(options: RenderToFileOptions): Promise<void>`
+
+템플릿을 렌더링하고 파일로 저장합니다. **(Node.js 전용)**
 
 **Parameters:**
 
 ```typescript
 interface RenderToFileOptions extends RenderOptions {
-  /** 출력 파일 경로 */
-  output: string;
+  output: string;  // 출력 파일 경로 (디렉토리 자동 생성)
 }
 ```
 
@@ -189,7 +233,9 @@ await textby.renderToFile({
 });
 ```
 
-#### `registerFilter(name: string, filter: Function): void`
+---
+
+### `registerFilter(name: string, filter: Function): void`
 
 커스텀 Liquid 필터를 등록합니다.
 
@@ -200,11 +246,12 @@ textby.registerFilter('uppercase', (value: string) => {
   return value.toUpperCase();
 });
 
-// 템플릿에서 사용
-// {{ name | uppercase }}
+// 템플릿에서 사용: {{ name | uppercase }}
 ```
 
-#### `registerTag(name: string, tag: any): void`
+---
+
+### `registerTag(name: string, tag: any): void`
 
 커스텀 Liquid 태그를 등록합니다.
 
@@ -219,6 +266,8 @@ textby.registerTag('highlight', {
     return `**${this.content}**`;
   }
 });
+
+// 템플릿에서 사용: {% highlight Important %}
 ```
 
 ## 🎯 사용 사례
@@ -338,326 +387,55 @@ TextBy는 강력한 템플릿 문법을 지원합니다. 주요 문법:
 
 더 많은 필터와 문법은 [LiquidJS 공식 문서](https://liquidjs.com)를 참고하세요.
 
-## 🧩 템플릿 조합 (Template Composition)
+## 🧩 템플릿 조합 (LiquidJS 기능)
 
-TextBy는 템플릿을 재사용 가능한 조각으로 분리하여 조합할 수 있는 강력한 기능을 제공합니다.
+TextBy는 **LiquidJS 템플릿 엔진**을 사용하므로, LiquidJS의 모든 템플릿 조합 기능을 그대로 사용할 수 있습니다:
 
-### 기본 개념
+- `{% include %}` - 부모 스코프를 공유하는 partial 포함
+- `{% render %}` - 격리된 스코프의 partial 렌더링
+- `{% layout %}` - 레이아웃 상속 및 블록 오버라이드
 
-1. **{% include %}** - 부모 스코프를 공유하는 partial 포함
-2. **{% render %}** - 격리된 스코프의 partial 렌더링
-3. **{% layout %}** - 레이아웃 상속 및 블록 오버라이드
+### 템플릿 조합 설정
 
-### 브라우저 환경: 인메모리 템플릿
-
-SPA (React, Vue 등)에서는 인메모리 템플릿 시스템을 사용합니다:
+#### Node.js 환경 (파일 기반)
 
 ```typescript
-import { TextBy } from '@comneed/textby';
+const textby = new TextBy({
+  root: './templates',              // 메인 템플릿 디렉토리
+  partials: './templates/partials', // partial 템플릿 디렉토리
+  layouts: './templates/layouts',   // layout 템플릿 디렉토리
+  extname: '.liquid'                // 자동 확장자 추가
+});
+```
 
+#### 브라우저 환경 (인메모리)
+
+```typescript
 const textby = new TextBy({
   templates: {
-    // Partial 템플릿 정의
-    'header': `# {{ name }}\n> 📧 Email: {{ email }}`,
-    'skills': `## Skills\n{% for skill in skills %}- {{ skill }}\n{% endfor %}`,
-    'footer': `---\n*Generated with TextBy*`,
-  },
+    'header': `# {{ name }}`,
+    'footer': `---\n*Generated with TextBy*`
+  }
 });
+```
 
-// 메인 템플릿에서 partials 조합
+### 템플릿 조합 간단 예제
+
+```typescript
+// Partial 템플릿 사용
 const result = await textby.render({
   template: `
 {% include 'header' %}
 
-{% include 'skills' %}
+Content goes here
 
 {% include 'footer' %}
   `,
-  data: {
-    name: 'John Doe',
-    email: 'john@example.com',
-    skills: ['React', 'TypeScript', 'Node.js']
-  }
+  data: { name: 'John Doe' }
 });
 ```
 
-### Node.js 환경: 파일 기반 템플릿
-
-서버 환경에서는 파일 시스템을 사용합니다:
-
-```typescript
-import { TextBy } from '@comneed/textby';
-
-const textby = new TextBy({
-  root: './templates',           // 메인 템플릿 디렉토리
-  partials: './templates/partials', // partial 템플릿 디렉토리
-  layouts: './templates/layouts',   // layout 템플릿 디렉토리
-  extname: '.liquid'             // 자동 확장자 추가
-});
-
-// 파일에서 자동 로드
-const result = await textby.render({
-  template: './templates/main.liquid',
-  data: userData
-});
-```
-
-### {% include %} - 부모 스코프 공유
-
-`{% include %}`는 부모 템플릿의 모든 변수에 접근할 수 있습니다:
-
-```liquid
-// main.liquid
-{% assign greeting = "Hello" %}
-{% include 'welcome' %}
-
-// partials/welcome.liquid
-{{ greeting }}, {{ name }}!  <!-- 부모의 greeting과 name 모두 사용 가능 -->
-```
-
-**변수 전달 방법:**
-
-```liquid
-<!-- 1. with...as: 단일 변수 전달 -->
-{% assign product = products[0] %}
-{% include 'product-card' with product as item %}
-
-<!-- 2. 명시적 변수 전달 -->
-{% include 'product-card', title: product.title, price: product.price %}
-
-<!-- 3. 부모 스코프 자동 공유 (기본) -->
-{% include 'product-card' %}
-```
-
-### {% render %} - 격리된 스코프
-
-`{% render %}`는 명시적으로 전달된 변수만 사용 가능합니다 (더 안전):
-
-```liquid
-// main.liquid
-{% assign greeting = "Hello" %}
-{% render 'welcome', name: user.name %}
-
-// partials/welcome.liquid
-{{ greeting }}, {{ name }}!  <!-- greeting은 undefined, name만 사용 가능 -->
-```
-
-**변수 전달 방법:**
-
-```liquid
-<!-- 1. with...as: 단일 변수 전달 -->
-{% render 'product-card' with product as item %}
-
-<!-- 2. 명시적 변수 전달 -->
-{% render 'product-card', title: product.title, price: product.price %}
-
-<!-- 3. for 반복: 배열의 각 요소마다 렌더링 -->
-{% render 'product-card' for products as product %}
-```
-
-### {% layout %} - 레이아웃 상속
-
-레이아웃 상속으로 공통 구조를 재사용합니다:
-
-```liquid
-// layouts/default.liquid
-<!DOCTYPE html>
-<html>
-<head>
-  <title>{{ title }}</title>
-</head>
-<body>
-  {% block header %}
-    <h1>기본 헤더</h1>
-  {% endblock %}
-
-  {% block content %}
-    <!-- 페이지별 내용이 들어갈 위치 -->
-  {% endblock %}
-
-  {% block footer %}
-    <footer>© 2024</footer>
-  {% endblock %}
-</body>
-</html>
-
-// pages/home.liquid
-{% layout 'default', title: 'Home Page' %}
-
-{% block header %}
-  <h1>커스텀 홈 헤더</h1>
-{% endblock %}
-
-{% block content %}
-  <p>홈 페이지 내용</p>
-{% endblock %}
-
-<!-- footer 블록은 오버라이드하지 않아 기본값 사용 -->
-```
-
-### 전역 변수 (Globals)
-
-모든 템플릿에서 접근 가능한 전역 변수를 설정할 수 있습니다:
-
-```typescript
-const textby = new TextBy({
-  templates: {
-    'header': `# {{ siteName }}\n> {{ tagline }}`,
-  },
-  globals: {
-    siteName: 'My Awesome Site',
-    tagline: 'Building the Future',
-    currentYear: new Date().getFullYear()
-  }
-});
-```
-
-### 실전 예제: 포트폴리오 생성기
-
-#### 브라우저 (React/Vue)
-
-```typescript
-import { TextBy } from '@comneed/textby';
-
-const textby = new TextBy({
-  templates: {
-    // Layout
-    'portfolio-layout': `
-{% block header %}{% endblock %}
-{% block content %}{% endblock %}
-{% block footer %}{% endblock %}
-    `,
-
-    // Partials
-    'profile-header': `# {{ name }} ({{ role }})
-> 📧 {{ email }} | 🔗 {{ website }}`,
-
-    'skills-section': `## 🛠️ Technical Skills
-{% for category in skillCategories %}
-### {{ category.name }}
-{{ category.skills | join: " • " }}
-{% endfor %}`,
-
-    'project-card': `### 📦 {{ title }}
-{{ description }}
-**Tech Stack:** {{ techStack | join: ", " }}
-{% if github %}🔗 [GitHub]({{ github }}){% endif %}`,
-
-    'footer': `---
-*Last Updated: {{ lastUpdated }}*
-*Generated with @comneed/textby*`
-  },
-  globals: {
-    lastUpdated: new Date().toLocaleDateString()
-  }
-});
-
-// 사용
-const portfolio = await textby.render({
-  template: `
-{% layout 'portfolio-layout' %}
-
-{% block header %}
-{% render 'profile-header', name: name, role: role, email: email, website: website %}
-{% endblock %}
-
-{% block content %}
-{% include 'skills-section' %}
-
-## 🚀 Featured Projects
-{% for project in projects %}
-{% render 'project-card', title: project.title, description: project.description,
-         techStack: project.techStack, github: project.github %}
-{% endfor %}
-{% endblock %}
-
-{% block footer %}
-{% include 'footer' %}
-{% endblock %}
-  `,
-  data: {
-    name: 'John Doe',
-    role: 'Full Stack Developer',
-    email: 'john@example.com',
-    website: 'https://johndoe.dev',
-    skillCategories: [
-      {
-        name: 'Frontend',
-        skills: ['React', 'Vue', 'TypeScript']
-      },
-      {
-        name: 'Backend',
-        skills: ['Node.js', 'Python', 'Go']
-      }
-    ],
-    projects: [
-      {
-        title: 'E-Commerce Platform',
-        description: 'Full-featured online shopping platform',
-        techStack: ['React', 'Node.js', 'MongoDB'],
-        github: 'https://github.com/john/ecommerce'
-      }
-    ]
-  }
-});
-```
-
-#### Node.js (파일 기반)
-
-**디렉토리 구조:**
-```
-templates/
-├── layouts/
-│   └── portfolio-layout.liquid
-├── partials/
-│   ├── profile-header.liquid
-│   ├── skills-section.liquid
-│   ├── project-card.liquid
-│   └── footer.liquid
-└── main.liquid
-```
-
-**코드:**
-```typescript
-const textby = new TextBy({
-  root: './templates',
-  partials: './templates/partials',
-  layouts: './templates/layouts',
-  extname: '.liquid',
-  globals: {
-    lastUpdated: new Date().toLocaleDateString()
-  }
-});
-
-const portfolio = await textby.render({
-  template: './templates/main.liquid',
-  data: './data/portfolio.json'
-});
-```
-
-### 템플릿 조합 베스트 프랙티스
-
-1. **{% render %} vs {% include %}**
-   - 재사용 가능한 컴포넌트: `{% render %}` (격리된 스코프)
-   - 부모 컨텍스트가 필요한 경우: `{% include %}` (공유 스코프)
-
-2. **네이밍 규칙**
-   - 컴포넌트: `component-name.liquid`
-   - 레이아웃: `layout-name.liquid`
-   - Partial: `_partial-name.liquid` (선택사항)
-
-3. **디렉토리 구조**
-   ```
-   templates/
-   ├── layouts/       # 페이지 레이아웃
-   ├── partials/      # 재사용 가능한 조각
-   ├── components/    # 독립적인 컴포넌트
-   └── pages/         # 최종 페이지
-   ```
-
-4. **성능 고려사항**
-   - 브라우저: 인메모리 템플릿 권장 (번들 크기 주의)
-   - 서버: 파일 기반 + 캐싱 활용
+> **더 자세한 템플릿 조합 문법**은 [LiquidJS 공식 문서](https://liquidjs.com/tutorials/partials-and-layouts.html)를 참고하세요.
 
 ## 🔧 개발
 
@@ -770,11 +548,11 @@ export default async function handler(
 
 ## 📋 지원하는 템플릿 형식
 
-- **`.md`** - 표준 마크다운 파일
-- **`.mdx`** - MDX 파일 (마크다운 + 확장 문법)
+- **`.md`** - 마크다운 파일 (Liquid 문법 포함)
 - **`.liquid`** - Liquid 템플릿 파일
+- **인라인 템플릿** - 파일 없이 문자열로 직접 전달
 
-모든 형식에서 동일한 템플릿 문법을 사용할 수 있습니다.
+모든 형식에서 동일한 LiquidJS 템플릿 문법을 사용할 수 있습니다.
 
 ## 🔍 Troubleshooting
 
@@ -1259,33 +1037,25 @@ const resume = await textby.render({
 
 ### 문제 제보
 
-버그를 발견하셨나요? [GitHub Issues](https://github.com/comneed/textby/issues)에 제보해주세요.
+버그를 발견하셨나요? [GitHub Issues](https://github.com/comneed/abiy/issues)에 제보해주세요.
 
 ### 기능 제안
 
-새로운 기능을 제안하고 싶으신가요? [GitHub Discussions](https://github.com/comneed/textby/discussions)에서 논의해주세요.
-
-### 기여하기
-
-Pull Request를 환영합니다! 기여 가이드라인은 [CONTRIBUTING.md](../../CONTRIBUTING.md)를 참조하세요.
+새로운 기능을 제안하고 싶으신가요? [GitHub Discussions](https://github.com/comneed/abiy/discussions)에서 논의해주세요.
 
 ## 📚 추가 자료
 
-- [예제 코드](../../examples/) - 다양한 프레임워크에서의 사용 예제
-- [API 레퍼런스](./API.md) - 전체 API 문서
 - [LiquidJS 문서](https://liquidjs.com/) - 템플릿 문법 상세 가이드
 - [llmstxt.org](https://llmstxt.org/) - LLM-friendly 문서 표준
+- [GitHub 저장소](https://github.com/comneed/abiy/tree/main/packages/textby)
 
 ## 🙏 크레딧
 
+이 라이브러리는 다음 오픈소스 프로젝트를 기반으로 합니다:
+
 - [LiquidJS](https://liquidjs.com/) - 강력한 템플릿 엔진
 - [llmstxt.org](https://llmstxt.org/) - LLM-friendly 문서 표준
-- 모든 기여자분들께 감사드립니다! 🙏
-
-## 🔄 변경 이력
-
-전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)를 참조하세요.
 
 ---
 
-**Made with ❤️ for better LLM integration**
+**Made with ❤️ by [comneed](https://github.com/comneed)**

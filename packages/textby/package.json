@@ -1,15 +1,50 @@
 {
   "name": "@comneed/textby",
-  "version": "0.0.2",
-  "description": "LLM-friendly markdown generator with LiquidJS templates",
+  "version": "0.0.3",
+  "description": "Transform JSON data into LLM-friendly markdown with LiquidJS templates. Supports .md, .mdx, .liquid formats with powerful template composition.",
+  "keywords": [
+    "markdown",
+    "llm",
+    "template",
+    "liquidjs",
+    "llmstxt",
+    "text-generation",
+    "documentation",
+    "nextjs",
+    "react",
+    "vue",
+    "typescript"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "sideEffects": false,
   "license": "MIT",
+  "author": {
+    "name": "comneed",
+    "url": "https://github.com/comneed"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/comneed/abiy.git",
+    "directory": "packages/textby"
+  },
+  "homepage": "https://github.com/comneed/abiy/tree/main/packages/textby#readme",
+  "bugs": {
+    "url": "https://github.com/comneed/abiy/issues"
+  },
   "files": [
-    "dist/**"
+    "dist/**",
+    "README.md",
+    "CHANGELOG.md"
   ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts",
     "dev": "tsup src/index.ts --format esm,cjs --watch --dts",
@@ -17,7 +52,8 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
-    "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist",
+    "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
     "@comneed/eslint-config": "workspace:*",
@@ -30,6 +66,10 @@
   },
   "dependencies": {
     "liquidjs": "^10.20.1"
+  },
+  "peerDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
   },
   "publishConfig": {
     "access": "public"
